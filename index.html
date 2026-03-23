@@ -1,0 +1,334 @@
+﻿<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Badminton Pro Queue & History</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --win: #27ae60;
+            --lose: #e74c3c;
+            --accent: #f1c40f;
+            --info: #3498db;
+        }
+
+        body {
+            font-family: 'Kanit', sans-serif;
+            background: #f0f2f5;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .header-section {
+            border-bottom: 2px solid #eee;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .btn-add {
+            background: var(--info);
+            color: white;
+        }
+
+        .btn-court {
+            background: var(--primary);
+            color: white;
+            width: 48%;
+            margin-bottom: 10px;
+        }
+
+        /* Queue Style */
+        .queue-box {
+            background: #fff;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            background: #f1f2f6;
+            padding: 5px 12px;
+            margin: 4px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            border: 1px solid #dfe4ea;
+        }
+
+            .tag .remove-btn {
+                margin-left: 8px;
+                color: var(--lose);
+                cursor: pointer;
+                font-weight: bold;
+            }
+
+        /* Court Style */
+        .courts-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .court-card {
+            background: var(--primary);
+            color: white;
+            padding: 15px;
+            border-radius: 15px;
+        }
+
+        .vs-box {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin: 15px 0;
+        }
+
+        .action-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn-win {
+            background: var(--win);
+            color: white;
+        }
+
+        .btn-out {
+            background: #e67e22;
+            color: white;
+            grid-column: span 2;
+        }
+
+        .empty-court {
+            background: #ecf0f1;
+            color: #7f8c8d;
+            border: 2px dashed #bdc3c7;
+            padding: 30px;
+            text-align: center;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* History Style */
+        .history-section {
+            border-top: 2px solid #eee;
+            padding-top: 15px;
+        }
+
+        .history-title {
+            font-weight: bold;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .log-item {
+            font-size: 0.85rem;
+            padding: 8px;
+            border-bottom: 1px solid #f9f9f9;
+            color: #555;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .log-time {
+            color: #aaa;
+            margin-right: 10px;
+            font-size: 0.75rem;
+            min-width: 60px;
+        }
+
+        .btn-reset {
+            background: #95a5a6;
+            color: white;
+            width: 100%;
+            margin-top: 30px;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header-section">
+            <h2>🏸 ระบบจัดการคิวแบดมินตัน</h2>
+            <div class="input-group">
+                <input type="text" id="nameInp" placeholder="ชื่อผู้เล่น..." onkeypress="if(event.key === 'Enter') addPlayer()">
+                <button class="btn-add" onclick="addPlayer()">เพิ่มคน</button>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <button class="btn-court" onclick="adjustCourts(1)">➕ เพิ่มสนาม</button>
+                <button class="btn-court" style="background:#c0392b" onclick="adjustCourts(-1)">➖ ลดสนาม</button>
+            </div>
+        </div>
+
+        <div class="queue-box">
+            <strong>คิวรอ:</strong>
+            <div id="queueList" style="margin-top:10px;">(ไม่มีคนในคิว)</div>
+        </div>
+
+        <div id="courtsDisplay" class="courts-container"></div>
+
+        <div class="history-section">
+            <div class="history-title">
+                <span>📜 ประวัติการเล่น</span>
+                <span style="cursor:pointer; color:var(--lose);" onclick="clearLogs()">ล้างประวัติ</span>
+            </div>
+            <div id="logsArea"></div>
+        </div>
+
+        <button class="btn-reset" onclick="resetAll()">⚠️ รีเซ็ตระบบทั้งหมด</button>
+    </div>
+
+    <script>let players = [];
+    let courts = [];
+    let logs = [];
+
+    function addPlayer() {
+        const inp = document.getElementById('nameInp');
+        if (inp.value.trim()) {
+            players.push(inp.value.trim());
+            inp.value = '';
+            render();
+        }
+    }
+
+    function removePlayer(idx) {
+        players.splice(idx, 1);
+        render();
+    }
+
+    function adjustCourts(val) {
+        if (val > 0) {
+            courts.push({ teamA: [], teamB: [], streak: 0, active: false });
+        } else if (courts.length > 0) {
+            const removed = courts.pop();
+            if (removed.active) players.push(...removed.teamA, ...removed.teamB);
+        }
+        render();
+    }
+
+    function startCourt(cIdx) {
+        if (players.length < 4) return alert("คิวต้องมีอย่างน้อย 4 คน");
+        courts[cIdx].teamA = [players.shift(), players.shift()];
+        courts[cIdx].teamB = [players.shift(), players.shift()];
+        courts[cIdx].active = true;
+        courts[cIdx].streak = 0;
+        addLog(`สนาม ${cIdx+1} เริ่มแข่ง: [${courts[cIdx].teamA.join(',')}] VS [${courts[cIdx].teamB.join(',')}]`);
+        render();
+    }
+
+    function matchResult(cIdx, side) {
+        const court = courts[cIdx];
+        if (side === 'BOTH') {
+            addLog(`สนาม ${cIdx+1}: ออกทั้งคู่ [${court.teamA.join(',')}] [${court.teamB.join(',')}]`);
+            players.push(...court.teamA, ...court.teamB);
+            court.active = false;
+        } else {
+            const winners = (side === 'A') ? court.teamA : court.teamB;
+            const losers = (side === 'A') ? court.teamB : court.teamA;
+            addLog(`สนาม ${cIdx+1}: ทีม [${winners.join(',')}] ชนะทีม [${losers.join(',')}]`);
+
+            players.push(...losers);
+            court.streak++;
+
+            if (court.streak >= 2 || players.length < 2) {
+                const reason = court.streak >= 2 ? "ชนะครบ 2 รอบ" : "คนในคิวไม่พอ";
+                addLog(`สนาม ${cIdx+1}: [${winners.join(',')}] ออก (${reason})`);
+                players.push(...winners);
+                court.active = false;
+            } else {
+                court.teamA = winners;
+                court.teamB = [players.shift(), players.shift()];
+                addLog(`สนาม ${cIdx+1}: [${winners.join(',')}] อยู่ต่อ เจอผู้ท้าชิงใหม่ [${court.teamB.join(',')}]`);
+            }
+        }
+        render();
+    }
+
+    function addLog(msg) {
+        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        logs.unshift({ time, msg });
+    }
+
+    function clearLogs() { logs = []; render(); }
+
+    function render() {
+        // Queue
+        document.getElementById('queueList').innerHTML = players.map((p, i) =>
+            `<span class="tag">${p}<span class="remove-btn" onclick="removePlayer(${i})">×</span></span>`).join('') || "(ว่าง)";
+
+        // Courts
+        document.getElementById('courtsDisplay').innerHTML = courts.map((c, i) => {
+            if (!c.active) return `<div class="empty-court" onclick="startCourt(${i})">สนามที่ ${i+1} (ว่าง) <br> <small>คลิกเพื่อดึง 4 คนจากคิว</small></div>`;
+            return `
+                <div class="court-card">
+                    <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:10px;">
+                        <span>สนามที่ ${i+1}</span>
+                        <span style="color:var(--accent)">ชนะสะสม: ${c.streak} รอบ</span>
+                    </div>
+                    <div class="vs-box">
+                        <div style="text-align:center"><b>${c.teamA.join('<br>& ')}</b></div>
+                        <div style="color:var(--lose); font-weight:bold; font-size:0.8rem;">VS</div>
+                        <div style="text-align:center"><b>${c.teamB.join('<br>& ')}</b></div>
+                    </div>
+                    <div class="action-grid">
+                        <button class="btn-win" onclick="matchResult(${i}, 'A')">ซ้ายชนะ</button>
+                        <button class="btn-win" onclick="matchResult(${i}, 'B')">ขวาชนะ</button>
+                        <button class="btn-out" onclick="matchResult(${i}, 'BOTH')">ออกทั้ง 2 ทีม</button>
+                    </div>
+                </div>`;
+        }).join('');
+
+        // Logs
+        document.getElementById('logsArea').innerHTML = logs.map(l =>
+            `<div class="log-item"><span class="log-time">${l.time}</span><span>${l.msg}</span></div>`).join('');
+    }
+
+    function resetAll() { if(confirm("ล้างข้อมูลทั้งหมด?")) { players = []; courts = []; logs = []; adjustCourts(1); render(); } }
+
+    adjustCourts(1); // เริ่มต้น 1 สนาม</script>
+
+</body>
+</html>
